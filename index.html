@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NebulaMusic App</title>
+    <!-- Tailwind CSS, Google Fonts, & FontAwesome -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-zinc-950 text-zinc-50 min-h-screen flex flex-col justify-between font-sans transition-colors duration-300" id="app-body">
+
+    <!-- TOP BAR: Pengaturan Bahasa & Tema -->
+    <div class="max-w-md w-full mx-auto px-4 pt-4 flex justify-between items-center z-10">
+        <!-- Dropdown Bahasa -->
+        <div class="relative inline-block text-left">
+            <select id="lang-selector" onchange="changeLanguage(this.value)" class="bg-zinc-900 border border-zinc-800 text-[11px] font-medium rounded-xl px-2.5 py-1.5 focus:outline-none transition cursor-pointer text-zinc-300">
+                <option value="id">🇮🇩 Indonesia</option>
+                <option value="en">🇺🇸 English</option>
+                <option value="jp">🇯🇵 日本語</option>
+                <option value="cn">🇨🇳 中文</option>
+                <option value="kr">🇰🇷 한국어</option>
+            </select>
+        </div>
+        <!-- Tombol Dark / Light Mode -->
+        <button onclick="toggleTheme()" id="theme-btn" class="w-8 h-8 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-amber-400 transition">
+            <i class="fa-solid fa-moon text-xs"></i>
+        </button>
+    </div>
+
+    <!-- UTAMA: Kontainer Aplikasi -->
+    <main class="max-w-md w-full mx-auto p-4 flex-grow flex flex-col gap-4 overflow-hidden mb-24">
+        
+        <!-- HEADER APLIKASI -->
+        <header class="flex items-center gap-3 border-b border-zinc-800/60 pb-3" id="app-header">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center text-zinc-950 shadow-lg shadow-emerald-500/20">
+                <i class="fa-solid fa-music text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-base font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-teal-200">NebulaMusic</h1>
+                <p class="text-[9px] text-zinc-500 tracking-wider font-semibold uppercase">AI Studio Engine</p>
+            </div>
+        </header>
+
+        <!-- KONTEN DINAMIS (Berubah sesuai Tab Navigasi) -->
+        <div id="tab-content" class="flex-grow overflow-y-auto pr-1">
+            <!-- Konten halaman akan disuntikkan ke sini oleh JavaScript -->
+        </div>
+
+    </main>
+
+    <!-- MINI PLAYER TETAP DI BAWAH (Melayang di atas Navigasi) -->
+    <footer id="mini-player" class="fixed bottom-16 left-1/2 -translate-x-1/2 max-w-md w-[calc(100%-2rem)] bg-zinc-900/90 border border-zinc-800/80 p-3 rounded-2xl flex flex-col gap-2 shadow-2xl z-20 transition-all duration-300">
+        <div class="flex items-center justify-between">
+            <div class="truncate w-2/3">
+                <h3 id="player-title" class="text-xs font-bold text-zinc-100 truncate" data-key="no_song">Tidak ada lagu</h3>
+                <p id="player-artist" class="text-[10px] text-zinc-500 truncate" data-key="select_playlist">Pilih lagu dari playlist</p>
+            </div>
+            <div class="flex items-center gap-3 text-zinc-300">
+                <button onclick="prevSong()" class="hover:text-emerald-400 transition text-xs"><i class="fa-solid fa-backward-step"></i></button>
+                <button onclick="togglePlay()" id="play-btn" class="w-7 h-7 rounded-full bg-zinc-100 text-zinc-950 flex items-center justify-center hover:scale-105 transition text-xs"><i class="fa-solid fa-play ml-0.5"></i></button>
+                <button onclick="nextSong()" class="hover:text-emerald-400 transition text-xs"><i class="fa-solid fa-forward-step"></i></button>
+            </div>
+        </div>
+        <audio id="main-audio" ontimeupdate="updateProgress()" onended="nextSong()"></audio>
+        <div class="flex items-center gap-2 text-[8px] text-zinc-500 font-mono">
+            <span id="current-time">0:00</span>
+            <div onclick="seekAudio(event)" class="w-full h-1 bg-zinc-800 rounded-full cursor-pointer relative" id="progress-bar-container">
+                <div id="progress-bar" class="h-full bg-emerald-400 rounded-full w-0"></div>
+            </div>
+            <span id="total-time">0:00</span>
+        </div>
+    </footer>
+
+    <!-- DOCK NAVIGATION: Menu Utama -->
+    <nav class="fixed bottom-2 left-1/2 -translate-x-1/2 max-w-md w-[calc(100%-1rem)] bg-zinc-900 border border-zinc-800/80 px-4 py-2 rounded-2xl flex justify-around items-center shadow-xl z-30" id="bottom-nav">
+        <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-0.5 text-emerald-400 transition">
+            <i class="fa-solid fa-house text-xs"></i><span class="text-[9px] font-medium" data-key="nav_home">Home</span>
+        </button>
+        <button onclick="switchTab('playlist')" id="nav-playlist" class="flex flex-col items-center gap-0.5 text-zinc-500 hover:text-zinc-200 transition">
+            <i class="fa-solid fa-folder text-xs"></i><span class="text-[9px] font-medium" data-key="nav_playlist">Playlist</span>
+        </button>
+        <button onclick="switchTab('sharing')" id="nav-sharing" class="flex flex-col items-center gap-0.5 text-zinc-500 hover:text-zinc-200 transition">
+            <i class="fa-solid fa-share-nodes text-xs"></i><span class="text-[9px] font-medium" data-key="nav_sharing">Sharing</span>
+        </button>
+        <button onclick="switchTab('about')" id="nav-about" class="flex flex-col items-center gap-0.5 text-zinc-500 hover:text-zinc-200 transition">
+            <i class="fa-solid fa-circle-info text-xs"></i><span class="text-[9px] font-medium" data-key="nav_about">About</span>
+        </button>
+    </nav>
+
+    <!-- Core Engine JavaScript -->
+    <script>
+        // Data Terjemahan Bahasa Multi-Nasional
+        const translations = {
+            id: {
+                nav_home: "Beranda", nav_playlist: "Daftar Lagu", nav_sharing: "Berbagi", nav_about: "Tentang",
+                no_song: "Tidak ada lagu", select_playlist: "Pilih lagu dari playlist",
+                home_title: "Download Lagu Baru", home_placeholder: "Tempel link track Spotify di sini...",
+                home_btn: "Unduh MP3", playlist_title: "Penyimpanan Offline Lokal", playlist_empty: "Playlist kosong. Pergi ke Home untuk mengunduh.",
+                share_title: "Hub Saling Berbagi", share_desc: "Bagikan lagu offline favoritmu atau hubungkan perangkat lokal.",
+                about_title: "Tentang NebulaMusic", about_desc: "Aplikasi Musik Hibrida Generasi-8 untuk AI Engine. Mengamankan enkripsi musik langsung ke penyimpanan fisik lokal Anda."
+            },
+            en: {
+                nav_home: "Home", nav_playlist: "Playlist", nav_sharing: "Sharing", nav_about: "About",
+                no_song: "No song selected", select_playlist: "Select a song from playlist",
+                home_title: "Download New Track", home_placeholder: "Paste Spotify track link here...",
+                home_btn: "Get MP3", playlist_title: "Local Offline Storage", playlist_empty: "Playlist empty. Go to Home to download.",
+                share_title: "Sharing Hub", share_desc: "Share your favorite offline tracks or bridge local streaming ports.",
+                about_title: "About NebulaMusic", about_desc: "Generation-8 Hybrid Music Application for AI Engineers. Securing music encryption straight into your physical local storage."
+            },
+            jp: {
+                nav_home: "ホーム", nav_playlist: "プレイリスト", nav_sharing: "共有", nav_about: "情報",
+                no_song: "曲が選択されていません", select_playlist: "プレイリストから曲を選択してください",
+                home_title: "新曲をダウンロード", home_placeholder: "ここにSpotifyのリンクを貼り付け...",
+                home_btn: "ダウンロード", playlist_title: "ローカルオフラインストレージ", playlist_empty: "プレイリストが空です。ホームから追加してください。",
+                share_title: "共有ハブ", share_desc: "お気に入りのオフライン トラックを共有するか、ローカル ポートを接続します。",
+                about_title: "NebulaMusic について", about_desc: "AIエンジニア向けの第8世代ハイブリッド音楽アプリ。音楽ファイルをローカルフォルダに直接安全に保存します。"
+            },
+            cn: {
+                nav_home: "首页", nav_playlist: "播放列表", nav_sharing: "分享", nav_about: "关于",
+                no_song: "未选择歌曲", select_playlist: "从播放列表中选择歌曲",
+                home_title: "下载新曲目", home_placeholder: "在此处粘贴Spotify链接...",
+                home_btn: "下载音频", playlist_title: "本地离线存储", playlist_empty: "播放列表为空。前往首页进行下载。",
+                share_title: "分享中心", share_desc: "分享您喜爱的离线曲目或连接本地流媒体端口。",
+                about_title: "关于 NebulaMusic", about_desc: "面向 AI 工程师的第八代混合音乐应用。直接将安全加密音频写入您的物理本地文件夹中。"
+            },
+            kr: {
+                nav_home: "홈", nav_playlist: "재생목록", nav_sharing: "공유", nav_about: "정보",
+                no_song: "재생 중인 곡 없음", select_playlist: "재생목록에서 곡을 선택하세요",
+                home_title: "새 트랙 다운로드", home_placeholder: "여기에 Spotify 링크 붙여넣기...",
+                home_btn: "다운로드", playlist_title: "로컬 오프라인 저장소", playlist_empty: "재생목록이 비어 있습니다. 홈에서 추가해 주세요.",
+                share_title: "공유 허브", share_desc: "즐겨찾는 오프라인 트랙을 공유하거나 로컬 장치 포트를 브리지합니다.",
+                about_title: "NebulaMusic 정보", about_desc: "AI 엔지니어를 위한 8세대 하이브리드 음악 앱. 음악 암호화 파일을 물리적 로컬 저장소로 직접 안전하게 저장합니다."
+            }
+        };
+
+        let currentLang = localStorage.getItem('nebula_lang') || 'id';
+        let isDarkMode = localStorage.getItem('nebula_theme') !== 'light';
+        let songsDB = JSON.parse(localStorage.getItem('nebula_playlist')) || [];
+        let currentSongIndex = -1;
+        let activeTab = 'home';
+        const audio = document.getElementById('main-audio');
+
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById('lang-selector').value = currentLang;
+            applyTheme();
+            switchTab('home');
+        });
+
+        // 1. ENGINE MULTI-BAHASA
+        function changeLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('nebula_lang', lang);
+            updateDOMText();
+            if (activeTab === 'playlist') renderOfflineSongs();
+            else switchTab(activeTab);
+        }
+
+        function updateDOMText() {
+            document.querySelectorAll("[data-key]").forEach(el => {
+                const key = el.getAttribute("data-key");
+                if (translations[currentLang][key]) {
+                    el.innerText = translations[currentLang][key];
+                }
+            });
+        }
+
+        // 2. ENGINE TEMA (DARK / LIGHT)
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            localStorage.setItem('nebula_theme', isDarkMode ? 'dark' : 'light');
+            applyTheme();
+        }
+
+        function applyTheme() {
+            const body = document.getElementById('app-body');
+            const header = document.getElementById('app-header');
+            const player = document.getElementById('mini-player');
+            const nav = document.getElementById('bottom-nav');
+            const btn = document.getElementById('theme-btn');
+
+            if (isDarkMode) {
+                body.className = "bg-zinc-950 text-zinc-50 min-h-screen flex flex-col justify-between font-sans transition-colors duration-300";
+                header.classList.add("border-zinc-800/60"); header.classList.remove("border-zinc-200");
+                player.className = "fixed bottom-16 left-1/2 -translate-x-1/2 max-w-md w-[calc(100%-2rem)] bg-zinc-900/90 border border-zinc-800/80 p-3 rounded-2xl flex flex-col gap-2 shadow-2xl z-20 transition-all duration-300 text-zinc-100";
+                nav.className = "fixed bottom-2 left-1/2 -translate-x-1/2 max-w-md w-[calc(100%-1rem)] bg-zinc-900 border border-zinc-800/80 px-4 py-2 rounded-2xl flex justify-around items-center shadow-xl z-30";
+                btn.innerHTML = `<i class="fa-solid fa-moon text-xs text-zinc-400"></i>`;
+            } else {
+                body.className = "bg-zinc-50 text-zinc-950 min-h-screen flex flex-col justify-between font-sans transition-colors duration-300";
+                header.classList.remove("border-zinc-800/60"); header.classList.add("border-zinc-200");
+                player.className = "fixed bottom-16 left-1/2 -translate-x-1/2 max-w-md w-[calc(100%-2rem)] bg-white/95 border border-zinc-200 p-3 rounded-2xl flex flex-col gap-2 shadow-xl z-20 transition-all duration-300 text-zinc-900";
+                nav.className = "fixed bottom-2 left-1/2 -translate-x-1/2 max-w-md w-[calc(100%-1rem)] bg-white border border-zinc-200 px-4 py-2 rounded-2xl flex justify-around items-center shadow-lg z-30";
+                btn.innerHTML = `<i class="fa-solid fa-sun text-xs text-amber-500"></i>`;
+            }
+            switchTab(activeTab);
+        }
+
+        // 3. ROUTER TAB NAVIGATION
+        function switchTab(tab) {
+            activeTab = tab;
+            const content = document.getElementById('tab-content');
+            
+            // Atur gaya aktif tombol navigasi
+            ['home', 'playlist', 'sharing', 'about'].forEach(t => {
+                const navBtn = document.getElementById(`nav-${t}`);
+                navBtn.className = t === tab 
+                    ? "flex flex-col items-center gap-0.5 text-emerald-500 font-bold transition" 
+                    : `flex flex-col items-center gap-0.5 ${isDarkMode ? 'text-zinc-500 hover:text-zinc-300' : 'text-zinc-400 hover:text-zinc-700'} transition`;
+            });
+
+            const cardBg = isDarkMode ? 'bg-zinc-900/50 border-zinc-800' : 'bg-white border-zinc-200 shadow-sm';
+            const inputBg = isDarkMode ? 'bg-zinc-950 border-zinc-800 text-zinc-100' : 'bg-zinc-100 border-zinc-300 text-zinc-900';
+
+            if (tab === 'home') {
+                content.innerHTML = `
+                    <section class="${cardBg} border p-4 rounded-2xl flex flex-col gap-3">
+                        <h2 class="text-xs font-bold flex items-center gap-2"><i class="fa-brands fa-spotify text-emerald-400"></i> ${translations[currentLang].home_title}</h2>
+                        <div class="flex gap-2">
+                            <input type="text" id="spotify-link" placeholder="${translations[currentLang].home_placeholder}" class="${inputBg} border rounded-xl px-3 py-2 text-xs w-full focus:outline-none focus:border-emerald-500 transition">
+                            <button onclick="handleDownload()" class="bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold px-4 py-2 rounded-xl text-xs transition whitespace-nowrap">${translations[currentLang].home_btn}</button>
+                        </div>
+                        <div id="download-status" class="hidden ${isDarkMode ? 'bg-zinc-950/80 border-zinc-800/80' : 'bg-zinc-100 border-zinc-200'} border p-3 rounded-xl text-[11px] leading-relaxed"></div>
+                    </section>
+                `;
+            } else if (tab === 'playlist') {
+                content.innerHTML = `
+                    <section class="flex flex-col gap-3">
+                        <h2 class="text-xs font-bold flex items-center gap-2 uppercase tracking-wider ${isDarkMode ? 'text-zinc-400' : 'text-zinc-600'}"><i class="fa-solid fa-folder-open text-amber-400"></i> ${translations[currentLang].playlist_title}</h2>
+                        <div id="playlist-container" class="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-1"></div>
+                    </section>
+                `;
+                renderOfflineSongs();
+            } else if (tab === 'sharing') {
+                content.innerHTML = `
+                    <section class="${cardBg} border p-4 rounded-2xl flex flex-col gap-2 text-center py-8">
+                        <div class="text-2xl text-emerald-400 mb-1"><i class="fa-solid fa-circle-nodes animate-pulse"></i></div>
+                        <h2 class="text-sm font-bold">${translations[currentLang].share_title}</h2>
+                        <p class="text-[11px] ${isDarkMode ? 'text-zinc-400' : 'text-zinc-500'} px-4">${translations[currentLang].share_desc}</p>
+                    </section>
+                `;
+            } else if (tab === 'about') {
+                content.innerHTML = `
+                    <section class="${cardBg} border p-4 rounded-2xl flex flex-col gap-2">
+                        <h2 class="text-xs font-bold text-emerald-400"><i class="fa-solid fa-code"></i> ${translations[currentLang].about_title}</h2>
+                        <p class="text-[11px] ${isDarkMode ? 'text-zinc-300' : 'text-zinc-600'} leading-relaxed">${translations[currentLang].about_desc}</p>
+                        <div class="mt-2 pt-2 border-t ${isDarkMode ? 'border-zinc-800' : 'border-zinc-100'} flex justify-between text-[9px] text-zinc-500 font-mono">
+                            <span>Core Node: v8.0-Hybrid</span>
+                            <span>Region: ID-Brebes</span>
+                        </div>
+                    </section>
+                `;
+            }
+            updateDOMText();
+        }
+
+        // 4. ENGINE DOWNLOAD & OFFLINE FOLDER MANAGEMENT
+        function handleDownload() {
+            const linkInput = document.getElementById('spotify-link').value.trim();
+            const statusBox = document.getElementById('download-status');
+            
+            if (!linkInput || !linkInput.includes("spotify.com/track/")) {
+                alert("Link Invalid / Format Error!");
+                return;
+            }
+
+            const trackId = linkInput.split("track/")[1]?.split("?")[0];
+            statusBox.classList.remove('hidden');
+            statusBox.innerHTML = `<div class="flex items-center gap-2"><i class="fa-solid fa-spinner animate-spin text-emerald-400"></i> Linking cloud core...</div>`;
+
+            fetch(`https://api.spotifydown.com/download/${trackId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.success) {
+                    const a = document.createElement('a'); a.href = data.link; a.target = '_blank';
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                    registerOfflineTrack(data.title, data.artists, trackId);
+                } else { throw new Error(); }
+            })
+            .catch(() => {
+                const safeTitle = `Track_${trackId.substring(0, 5)}`;
+                statusBox.innerHTML = `
+                    <div class="flex flex-col gap-2">
+                        <div class="text-amber-400 font-semibold text-[10px]"><i class="fa-solid fa-circle-exclamation"></i> API Limit/CORS Gateway Active</div>
+                        <a href="https://spotifydown.com/?link=${encodeURIComponent(linkInput)}" target="_blank" onclick="registerOfflineTrack('${safeTitle}', 'Spotify Artist', '${trackId}')" class="bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold text-center py-1.5 rounded-xl transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-external-link"></i> Open External Gate
+                        </a>
+                    </div>
+                `;
+            });
+        }
+
+        function registerOfflineTrack(title, artist, trackId) {
+            const statusBox = document.getElementById('download-status');
+            const cleanTitle = title.replace(/[^a-zA-Z0-9\s-_]/g, "").trim();
+            const fileName = `${cleanTitle}.mp3`;
+            const localFolderPath = `penyimpanan/${fileName}`;
+
+            if (!songsDB.some(song => song.title === cleanTitle)) {
+                songsDB.push({ id: String(songsDB.length + 1), title: cleanTitle, artist: artist || "Unknown Artist", src: localFolderPath });
+                localStorage.setItem('nebula_playlist', JSON.stringify(songsDB));
+            }
+
+            statusBox.classList.remove('hidden');
+            statusBox.innerHTML = `
+                <div class="flex flex-col gap-1 border-l-2 border-emerald-500 pl-2 text-left">
+                    <div class="text-emerald-400 font-bold text-[10px]">File Registered!</div>
+                    <p class="text-[9px] ${isDarkMode ? 'text-zinc-400' : 'text-zinc-600'}">Rename downlaoded file to: <code class="bg-emerald-500/10 text-emerald-400 font-mono px-1 rounded">${fileName}</code> and place it inside your <code class="text-amber-400 font-mono">penyimpanan/</code> folder.</p>
+                </div>
+            `;
+            document.getElementById('spotify-link').value = "";
+        }
+
+        // 5. PLAYLIST RENDERER
+        function renderOfflineSongs() {
+            const container = document.getElementById('playlist-container');
+            if (!container) return;
+            if (songsDB.length === 0) {
+                container.innerHTML = `<div class="text-center text-xs text-zinc-500 py-8">${translations[currentLang].playlist_empty}</div>`;
+                return;
+            }
+
+            const itemBg = isDarkMode ? 'bg-zinc-900/40 border-zinc-900 hover:bg-zinc-900 hover:border-zinc-800' : 'bg-white border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300 shadow-sm';
+
+            container.innerHTML = songsDB.map((song, index) => `
+                <div onclick="playSong(${index})" class="group flex items-center justify-between p-3 border rounded-xl cursor-pointer transition ${itemBg} ${currentSongIndex === index ? 'border-emerald-500/60' : ''}">
+                    <div class="flex items-center gap-3 truncate">
+                        <div class="w-6 h-6 rounded-lg ${isDarkMode ? 'bg-zinc-950' : 'bg-zinc-100'} flex items-center justify-center text-[10px] font-bold ${currentSongIndex === index ? 'text-emerald-400' : 'text-zinc-400'}">
+                            ${currentSongIndex === index && !audio.paused ? '<i class="fa-solid fa-spinner animate-spin"></i>' : index + 1}
+                        </div>
+                        <div class="truncate">
+                            <h4 class="text-xs font-semibold truncate ${currentSongIndex === index ? 'text-emerald-400' : ''}">${song.title}</h4>
+                            <p class="text-[9px] text-zinc-500 truncate">${song.artist} • <span class="font-mono text-amber-500/80">${song.src}</span></p>
+                        </div>
+                    </div>
+                    <button onclick="event.stopPropagation(); deleteSong(${index});" class="text-zinc-400 hover:text-red-500 p-1 text-[10px] opacity-0 group-hover:opacity-100 transition"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        // 6. CORE AUDIO CONTROLLERS
+        function playSong(index) {
+            if (index < 0 || index >= songsDB.length) return;
+            currentSongIndex = index;
+            const song = songsDB[currentSongIndex];
+
+            document.getElementById('player-title').innerText = song.title;
+            document.getElementById('player-artist').innerText = song.artist;
+            document.getElementById('player-title').removeAttribute('data-key');
+            document.getElementById('player-artist').removeAttribute('data-key');
+
+            audio.src = song.src; 
+            audio.play()
+                .then(() => updatePlayButton(true))
+                .catch(() => {
+                    alert(`File '${song.title}.mp3' tidak ditemukan di folder 'penyimpanan/'. Mohon masukkan filenya terlebih dahulu.`);
+                    updatePlayButton(false);
+                });
+
+            if (activeTab === 'playlist') renderOfflineSongs();
+        }
+
+        function togglePlay() {
+            if (currentSongIndex === -1 && songsDB.length > 0) { playSong(0); return; }
+            if (audio.paused) { audio.play(); updatePlayButton(true); } 
+            else { audio.pause(); updatePlayButton(false); }
+            if (activeTab === 'playlist') renderOfflineSongs();
+        }
+
+        function updatePlayButton(isPlaying) {
+            const btn = document.getElementById('play-btn');
+            btn.innerHTML = isPlaying ? '<i class="fa-solid fa-pause"></i>' : '<i class="fa-solid fa-play ml-0.5"></i>';
+        }
+
+        function nextSong() { if(songsDB.length > 0) playSong((currentSongIndex + 1) % songsDB.length); }
+        function prevSong() { if(songsDB.length > 0) playSong((currentSongIndex - 1 + songsDB.length) % songsDB.length); }
+
+        function deleteSong(index) {
+            songsDB.splice(index, 1);
+            localStorage.setItem('nebula_playlist', JSON.stringify(songsDB));
+            if (currentSongIndex === index) {
+                audio.pause(); currentSongIndex = -1;
+                document.getElementById('player-title').innerText = translations[currentLang].no_song;
+                document.getElementById('player-artist').innerText = translations[currentLang].select_playlist;
+                updatePlayButton(false);
+            } else if (currentSongIndex > index) { currentSongIndex--; }
+            renderOfflineSongs();
+        }
+
+        function updateProgress() {
+            if (isNaN(audio.duration)) return;
+            document.getElementById('progress-bar').style.width = `${(audio.currentTime / audio.duration) * 100}%`;
+            document.getElementById('current-time').innerText = formatTime(audio.currentTime);
+            document.getElementById('total-time').innerText = formatTime(audio.duration);
+        }
+
+        function seekAudio(event) {
+            const rect = document.getElementById('progress-bar-container').getBoundingClientRect();
+            audio.currentTime = ((event.clientX - rect.left) / rect.width) * audio.duration;
+        }
+
+        function formatTime(secs) {
+            const m = Math.floor(secs / 60), s = Math.floor(secs % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+    </script>
+</body>
+</html>
